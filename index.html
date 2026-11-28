@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>英文單字練習</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f7f5; --surface:#ffffff; --surface2:#eef4f1; --ink:#17302b; --muted:#5b6f6a;
+  --line:#d9e4df; --teal:#0e7c6f; --teal-dark:#0a5f55; --amber:#f2a81d; --amber-soft:#fff3d6;
+  --coral:#e85d4a; --radius:18px; --shadow:0 6px 24px rgba(23,48,43,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#101a17; --surface:#1a2622; --surface2:#22322d; --ink:#eaf4f0; --muted:#9db3ac; --line:#33463f; --teal:#2db8a4; --teal-dark:#2db8a4; --amber-soft:#3a2f14; --shadow:0 6px 24px rgba(0,0,0,.35); }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;line-height:1.55}
+button,[role="button"],select,input,textarea{font:inherit}
+button,select{ min-height:44px }
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.15;margin:6px 0 6px;font-weight:900;letter-spacing:.01em}
+h1 .en{font-family:"Nunito",sans-serif;color:var(--teal)}
+.lede{color:var(--muted);margin:0 0 18px;font-size:16px}
+.rulebar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.rulebar span{background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:700}
+.rulebar span b{color:var(--teal)}
+/* Player */
+.player{background:var(--teal);color:#fff;border-radius:24px;padding:26px 20px 22px;text-align:center;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.player::after{content:"Aa";position:absolute;right:-8px;top:-28px;font-family:"Nunito",sans-serif;font-weight:900;font-size:150px;color:rgba(255,255,255,.08);pointer-events:none}
+.p-progress{font-family:"Nunito",sans-serif;font-weight:900;font-size:clamp(44px,9vw,64px);line-height:1}
+.p-progress small{font-size:.45em;font-weight:800;opacity:.75}
+.p-status{font-size:17px;font-weight:700;margin-top:8px;min-height:26px}
+.p-word{font-family:"Nunito",sans-serif;font-size:clamp(30px,6vw,44px);font-weight:900;letter-spacing:.06em;min-height:56px;margin-top:4px}
+.p-word .zh{display:block;font-family:"Noto Sans TC",sans-serif;font-size:17px;font-weight:500;letter-spacing:0;opacity:.9}
+.ringwrap{display:flex;justify-content:center;margin:10px 0 4px}
+.ring{transform:rotate(-90deg)}
+.ring .track{stroke:rgba(255,255,255,.25)}
+.ring .bar{stroke:var(--amber);stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.ringnum{font-family:"Nunito",sans-serif;font-weight:900;font-size:30px;fill:#fff}
+.p-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px;position:relative;z-index:1}
+.btn{border:0;border-radius:999px;padding:10px 22px;font-weight:800;cursor:pointer;font-size:16px}
+.btn-start{background:var(--amber);color:#3a2a00;font-size:19px;padding:13px 34px}
+.btn-ghost{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.5)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.p-note{font-size:13.5px;opacity:.85;margin-top:12px}
+/* Cards */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 4px;font-size:19px;font-weight:900}
+.card h2 .tag{font-size:12px;background:var(--amber-soft);color:#8a5d00;border-radius:999px;padding:3px 10px;vertical-align:3px;margin-left:6px;font-weight:800}
+@media (prefers-color-scheme: dark){.card h2 .tag{color:var(--amber)}}
+.card p.hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+ol.steps{margin:0 0 8px;padding-left:22px;font-size:14.5px;color:var(--muted)}
+ol.steps li{margin-bottom:6px}
+ol.steps b{color:var(--ink)}
+code{background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-family:"Nunito",monospace;font-size:13.5px;color:var(--ink);white-space:nowrap}
+textarea{width:100%;min-height:118px;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--surface2);color:var(--ink);resize:vertical;font-size:15px}
+textarea:focus,select:focus{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-line{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.btn-sm{padding:8px 16px;font-size:14.5px;min-height:40px}
+.filelabel{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;padding:9px 16px;font-weight:700;font-size:14.5px;cursor:pointer;min-height:40px;background:var(--surface)}
+input[type=file]{display:none}
+.msg{font-size:14px;font-weight:700;color:var(--teal);min-height:22px;margin-top:8px}
+.msg.warn{color:var(--coral)}
+/* Grade picker */
+.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
+.grade{border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:14px;padding:10px 6px;cursor:pointer;text-align:center;font-weight:800;font-size:15px;line-height:1.3}
+.grade small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.grade[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.grade[aria-pressed="true"] small{color:rgba(255,255,255,.85)}
+select{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);color:var(--ink);font-weight:700}
+.setrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.setlabel{font-weight:800;width:44px;flex:none}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:800;cursor:pointer;font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+ul.voicelist{list-style:none;margin:0;padding:0;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+ul.voicelist li{display:flex;justify-content:space-between;gap:10px;padding:9px 14px;background:var(--surface2);border-bottom:1px solid var(--line);font-size:15px}
+ul.voicelist li:last-child{border-bottom:0}
+ul.voicelist .vname{font-weight:700}
+ul.voicelist .vlang{font-family:"Nunito",sans-serif;font-weight:800;color:var(--teal);white-space:nowrap}
+.detectwarn{background:var(--amber-soft);border:1.5px solid var(--amber);border-radius:12px;padding:14px 16px;font-size:14.5px;line-height:1.7}
+/* Word list */
+.listcard{margin-top:16px}
+.listhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.countpill{background:var(--surface2);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px}
+.countpill b{color:var(--teal);font-size:17px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th{text-align:left;font-size:13px;color:var(--muted);padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:16px}
+td.w{font-family:"Nunito",sans-serif;font-weight:800;font-size:17px}
+td.num{color:var(--muted);width:44px}
+td.del{width:52px;text-align:right}
+.delbtn{background:none;border:0;color:var(--coral);font-size:19px;cursor:pointer;width:40px;height:40px;border-radius:50%;line-height:1}
+.delbtn:hover{background:var(--surface2)}
+.empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:15px}
+.source{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.source.imp{background:var(--amber-soft);color:#8a5d00}
+@media (prefers-color-scheme: dark){.source.imp{color:var(--amber)}}
+.checkwrap{margin-top:14px}
+.checkitem{display:flex;gap:10px;align-items:baseline;padding:7px 4px;border-bottom:1px dashed var(--line);font-size:16px}
+.checkitem .n{color:var(--muted);font-family:"Nunito",sans-serif;font-weight:800;width:30px;flex:none}
+.checkitem .w{font-family:"Nunito",sans-serif;font-weight:800}
+footer{margin-top:22px;color:var(--muted);font-size:13.5px;text-align:center}
+.hidden{display:none!important}
+@media(max-width:480px){ td.src{display:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>英文單字練習 <span class="en">Dictation</span></h1>
+  <p class="lede">把要練的單字匯入成「指定練習」，或是選年級隨機抽字補進來。按下開始，拿出紙筆跟著唸讀寫下來，播完再對答案。</p>
+  <div class="rulebar" aria-label="聽寫規則">
+    <span>每輪共 <b>30</b> 個單字</span>
+    <span>每個單字 <b>唸 2 次</b></span>
+    <span>唸完停 <b>5 秒</b> 寫答案</span>
+    <span>單字 <b>不重複</b></span>
+    <span>聽寫中 <b>不露答案</b></span>
+  </div>
+
+  <!-- ===== Player (專注聽寫模式 A) ===== -->
+  <section class="player" aria-label="聽寫播放器">
+    <div class="p-progress"><span id="curNum">–</span><small> / </small><span id="totNum">0</span></div>
+    <div class="p-status" id="statusText">已備好 30 個單字，按「開始聽寫」就能開始</div>
+    <div class="ringwrap" id="ringWrap" aria-hidden="true">
+      <svg class="ring" width="104" height="104" viewBox="0 0 104 104">
+        <circle class="track" cx="52" cy="52" r="44" fill="none" stroke-width="9"></circle>
+        <circle class="bar" id="ringBar" cx="52" cy="52" r="44" fill="none" stroke-width="9" stroke-dasharray="276.5" stroke-dashoffset="276.5"></circle>
+        <text class="ringnum" id="ringNum" x="52" y="52" text-anchor="middle" dominant-baseline="central" transform="rotate(90 52 52)"></text>
+      </svg>
+    </div>
+    <div class="p-word" id="wordSpot">🎧 準備好了嗎？</div>
+    <div class="p-btns">
+      <button class="btn btn-start" id="btnStart">▶ 開始聽寫</button>
+      <button class="btn btn-ghost" id="btnPause" disabled>⏸ 暫停</button>
+      <button class="btn btn-ghost" id="btnReplay" disabled>↻ 重唸這個字</button>
+      <button class="btn btn-ghost" id="btnStop" disabled>■ 停止</button>
+    </div>
+    <div class="p-note">朗讀使用裝置內建的英文語音；若沒有聲音，請確認裝置音量、iPhone 側邊靜音開關已關閉，並先按下方「試聽」測試一次。</div>
+  </section>
+
+  <!-- ===== 發音設定 ===== -->
+  <section class="card" style="margin-top:16px" aria-label="發音設定">
+    <h2>發音設定 <span class="tag">口音・語速・語音</span></h2>
+    <p class="hint">設定會套用到聽寫的每一次朗讀（每個單字唸的兩次都一樣）。實際可用的語音，依你的裝置／瀏覽器提供的英文語音而定；若所選口音在裝置上沒有對應語音，會自動改用最接近的英文語音。</p>
+    <div class="setrow">
+      <span class="setlabel">口音</span>
+      <div class="seg" id="accentSeg" role="group" aria-label="選擇口音">
+        <button type="button" data-accent="en-US" aria-pressed="true">🇺🇸 美式 en-US</button>
+        <button type="button" data-accent="en-GB" aria-pressed="false">🇬🇧 英式 en-GB</button>
+        <button type="button" data-accent="en-AU" aria-pressed="false">🇦🇺 澳式 en-AU</button>
+      </div>
+    </div>
+    <div class="setrow">
+      <span class="setlabel">語速</span>
+      <div class="seg" id="rateSeg" role="group" aria-label="選擇語速">
+        <button type="button" data-rate="slow" aria-pressed="true">🐢 慢（預設）</button>
+        <button type="button" data-rate="normal" aria-pressed="false">🐇 正常</button>
+      </div>
+    </div>
+    <div class="setrow">
+      <span class="setlabel">語音</span>
+      <select id="voiceSelect" aria-label="選擇語音" style="flex:1;min-width:180px"></select>
+      <button class="btn btn-line btn-sm" id="btnPreview">🔊 試聽</button>
+    </div>
+    <div class="msg" id="voiceMsg" role="status"></div>
+    <div class="setrow" style="border-top:1px dashed var(--line);padding-top:14px">
+      <button class="btn btn-teal btn-sm" id="btnDetect">🔍 檢測裝置語音</button>
+      <span style="font-size:13.5px;color:var(--muted)">按一下，列出這台裝置／瀏覽器實際提供的英文語音</span>
+    </div>
+    <div id="detectResult" class="hidden" style="margin-top:12px"></div>
+  </section>
+
+  <div class="grid">
+    <!-- ===== Import: 指定練習 ===== -->
+    <section class="card" aria-label="匯入單字">
+      <h2>匯入單字 <span class="tag">指定練習</span></h2>
+      <p class="hint" style="margin-bottom:6px">兩種匯入方式，格式相同，匯入的單字就是你的「指定練習」清單：</p>
+      <ol class="steps">
+        <li><b>直接貼上文字</b> — 在下方框裡貼上，一行一個單字，三種寫法都可以：只有英文 <code>apple</code>、英文,中文 <code>apple,蘋果</code>、英文＋Tab 鍵＋中文 <code>apple&nbsp;&nbsp;蘋果</code></li>
+        <li><b>上傳檔案</b> — 按「匯入檔案」選 <b>.txt</b> 或 <b>.csv</b> 檔，內容格式同上</li>
+      </ol>
+      <p class="hint">空白行會自動略過；匯入後<b>自動去重</b>（Apple 和 apple 視為同一個字），並顯示成功加入幾字、略過重複幾字。每輪共 30 個單字：匯入後清單<b>不足 30 個，會自動從年級字庫隨機補滿到 30 個</b>。</p>
+      <textarea id="importBox" placeholder="apple,蘋果&#10;banana&#10;elephant,大象&#10;happy,開心的" aria-label="貼上要匯入的單字"></textarea>
+      <div class="row">
+        <button class="btn btn-teal btn-sm" id="btnImport">＋ 加入清單</button>
+        <label class="filelabel" for="fileInput">📄 匯入檔案</label>
+        <input type="file" id="fileInput" accept=".txt,.csv,text/plain,text/csv">
+        <button class="btn btn-line btn-sm" id="btnSample">填入範例</button>
+      </div>
+      <div class="msg" id="importMsg" role="status"></div>
+    </section>
+
+    <!-- ===== Random by grade ===== -->
+    <section class="card" aria-label="隨機加入單字">
+      <h2>隨機加入 <span class="tag">年級字庫</span></h2>
+      <p class="hint">先選年級，再隨機抽字加入。年級越高，字越長、主題越廣；抽到的字彼此不重複，清單裡已經有的也會跳過。</p>
+      <div class="grades" id="gradePicker" role="group" aria-label="選擇年級"></div>
+      <div class="row">
+        <label for="randCount" style="font-weight:700">抽幾個</label>
+        <select id="randCount">
+          <option value="5">5 個</option>
+          <option value="10" selected>10 個</option>
+          <option value="15">15 個</option>
+          <option value="20">20 個</option>
+        </select>
+        <button class="btn btn-teal btn-sm" id="btnRandom">🎲 隨機加入</button>
+      </div>
+      <div class="msg" id="randMsg" role="status"></div>
+    </section>
+  </div>
+
+  <!-- ===== Word list ===== -->
+  <section class="card listcard" aria-label="練習清單">
+    <div class="listhead">
+      <h2 style="margin:0">練習清單</h2>
+      <span class="countpill">共 <b id="listCount">0</b> 個單字</span>
+    </div>
+    <div id="listArea"></div>
+    <div class="row">
+      <button class="btn btn-line btn-sm" id="btnShuffle">🔀 打亂順序</button>
+      <button class="btn btn-line btn-sm" id="btnToggleAns">👀 顯示 / 隱藏中文</button>
+      <button class="btn btn-line btn-sm" id="btnClear" style="color:var(--coral)">🗑 清空清單</button>
+    </div>
+
+    <div class="checkwrap hidden" id="checkWrap">
+      <h2 style="font-size:18px">✅ 對答案時間</h2>
+      <p class="hint">聽寫播完了，對照下面的答案檢查一遍吧。</p>
+      <div id="checkList"></div>
+    </div>
+  </section>
+
+  <footer>小提示：聽寫進行中清單會遮住單字，專心聽、動手寫；全部播完才會打開答案表。</footer>
+</div>
+
+<script>
+"use strict";
+/* ================= 年級字庫（國小 1–6 年級，程度遞增） ================= */
+var BANK = {
+1:{label:"國小 1 年級", desc:"生活基本字", words:[
+["cat","貓"],["dog","狗"],["sun","太陽"],["egg","蛋"],["pig","豬"],["bus","公車"],["cup","杯子"],["hat","帽子"],["bed","床"],["fish","魚"],
+["bird","鳥"],["book","書"],["ball","球"],["milk","牛奶"],["cake","蛋糕"],["apple","蘋果"],["banana","香蕉"],["red","紅色"],["blue","藍色"],["one","一"],
+["two","二"],["three","三"],["eye","眼睛"],["ear","耳朵"],["nose","鼻子"],["hand","手"],["boy","男孩"],["girl","女孩"],["mom","媽媽"],["dad","爸爸"],
+["pen","筆"],["box","盒子"],["ant","螞蟻"],["bee","蜜蜂"],["cow","牛"],["duck","鴨子"],["frog","青蛙"],["lion","獅子"],["bear","熊"],["sing","唱歌"]]},
+2:{label:"國小 2 年級", desc:"顏色・動物・學校", words:[
+["yellow","黃色"],["green","綠色"],["black","黑色"],["white","白色"],["orange","橘色；柳橙"],["purple","紫色"],["seven","七"],["eight","八"],["nine","九"],["ten","十"],
+["elephant","大象"],["monkey","猴子"],["tiger","老虎"],["rabbit","兔子"],["panda","熊貓"],["father","爸爸"],["mother","媽媽"],["brother","哥哥；弟弟"],["sister","姊姊；妹妹"],["teacher","老師"],
+["pencil","鉛筆"],["ruler","尺"],["eraser","橡皮擦"],["school","學校"],["desk","書桌"],["chair","椅子"],["head","頭"],["mouth","嘴巴"],["leg","腿"],["foot","腳"],
+["rice","飯"],["bread","麵包"],["juice","果汁"],["water","水"],["egg","蛋"],["happy","開心的"],["sad","難過的"],["run","跑"],["jump","跳"],["swim","游泳"],
+["read","讀"],["write","寫"],["draw","畫畫"],["dance","跳舞"],["rain","雨"],["snow","雪"],["wind","風"],["tree","樹"],["flower","花"],["house","房子"]]},
+3:{label:"國小 3 年級", desc:"日常活動・天氣", words:[
+["breakfast","早餐"],["lunch","午餐"],["dinner","晚餐"],["hungry","餓的"],["thirsty","口渴的"],["tired","累的"],["morning","早上"],["afternoon","下午"],["night","晚上"],["today","今天"],
+["sunny","晴朗的"],["cloudy","多雲的"],["rainy","下雨的"],["windy","風大的"],["hot","熱的"],["cold","冷的"],["spring","春天"],["summer","夏天"],["winter","冬天"],["autumn","秋天"],
+["library","圖書館"],["park","公園"],["zoo","動物園"],["store","商店"],["homework","功課"],["classroom","教室"],["friend","朋友"],["family","家人"],["birthday","生日"],["music","音樂"],
+["soccer","足球"],["basketball","籃球"],["baseball","棒球"],["bicycle","腳踏車"],["guitar","吉他"],["piano","鋼琴"],["watch","看；手錶"],["listen","聽"],["speak","說話"],["cook","煮飯"],
+["animal","動物"],["horse","馬"],["sheep","綿羊"],["snake","蛇"],["turtle","烏龜"],["butterfly","蝴蝶"],["garden","花園"],["river","河"],["mountain","山"],["beach","海灘"]]},
+4:{label:"國小 4 年級", desc:"興趣・職業・地點", words:[
+["doctor","醫生"],["nurse","護士"],["farmer","農夫"],["driver","司機"],["police","警察"],["singer","歌手"],["artist","藝術家"],["writer","作家"],["engineer","工程師"],["scientist","科學家"],
+["hospital","醫院"],["station","車站"],["market","市場"],["restaurant","餐廳"],["museum","博物館"],["theater","劇院"],["airport","機場"],["village","村莊"],["city","城市"],["country","國家"],
+["hobby","嗜好"],["painting","繪畫"],["fishing","釣魚"],["camping","露營"],["hiking","健行"],["skating","溜冰"],["violin","小提琴"],["trumpet","小號"],["camera","相機"],["computer","電腦"],
+["subject","科目"],["science","科學"],["history","歷史"],["geography","地理"],["language","語言"],["question","問題"],["answer","答案"],["example","例子"],["practice","練習"],["exercise","運動；練習"],
+["weather","天氣"],["thunder","雷"],["lightning","閃電"],["rainbow","彩虹"],["season","季節"],["forest","森林"],["island","島"],["desert","沙漠"],["ocean","海洋"],["valley","山谷"]]},
+5:{label:"國小 5 年級", desc:"抽象概念・較長單字", words:[
+["important","重要的"],["different","不同的"],["beautiful","美麗的"],["favorite","最喜歡的"],["delicious","美味的"],["dangerous","危險的"],["careful","小心的"],["popular","受歡迎的"],["expensive","昂貴的"],["comfortable","舒服的"],
+["adventure","冒險"],["environment","環境"],["temperature","溫度"],["knowledge","知識"],["experience","經驗"],["information","資訊"],["community","社區"],["government","政府"],["education","教育"],["technology","科技"],
+["celebrate","慶祝"],["discover","發現"],["remember","記得"],["understand","了解"],["introduce","介紹"],["describe","描述"],["explain","解釋"],["prepare","準備"],["protect","保護"],["imagine","想像"],
+["vegetable","蔬菜"],["strawberry","草莓"],["chocolate","巧克力"],["sandwich","三明治"],["hamburger","漢堡"],["breakfast","早餐"],["medicine","藥"],["exercise","運動"],["vacation","假期"],["festival","節日"],
+["elephant","大象"],["dolphin","海豚"],["penguin","企鵝"],["kangaroo","袋鼠"],["butterfly","蝴蝶"],["dragonfly","蜻蜓"],["volcano","火山"],["waterfall","瀑布"],["pyramid","金字塔"],["castle","城堡"]]},
+6:{label:"國小 6 年級", desc:"進階字彙・主題廣", words:[
+["achievement","成就"],["responsibility","責任"],["opportunity","機會"],["communication","溝通"],["concentration","專注"],["imagination","想像力"],["independence","獨立"],["confidence","信心"],["patience","耐心"],["courage","勇氣"],
+["atmosphere","大氣；氣氛"],["pollution","污染"],["recycling","回收"],["electricity","電"],["energy","能源"],["resource","資源"],["climate","氣候"],["earthquake","地震"],["typhoon","颱風"],["continent","洲"],
+["championship","錦標賽"],["competition","比賽"],["audience","觀眾"],["performance","表演"],["instrument","樂器；儀器"],["photography","攝影"],["literature","文學"],["mathematics","數學"],["experiment","實驗"],["invention","發明"],
+["passenger","乘客"],["luggage","行李"],["passport","護照"],["journey","旅程"],["destination","目的地"],["accommodation","住宿"],["reservation","預訂"],["souvenir","紀念品"],["adventure","冒險"],["exploration","探索"],
+["generation","世代"],["tradition","傳統"],["ceremony","典禮"],["graduation","畢業"],["volunteer","志工"],["donation","捐贈"],["neighborhood","鄰里"],["skyscraper","摩天大樓"],["laboratory","實驗室"],["university","大學"]]}
+};
+var GRADE_NOTES = {1:"最基礎的生活字",2:"顏色、數字、動物、學校",3:"日常活動與天氣",4:"職業、地點與興趣",5:"較長單字與抽象概念",6:"進階字彙、主題最廣"};
+
+/* ================= 狀態 ================= */
+var words = []; // {w, zh, src}
+var showZh = true;
+var selectedGrade = 2;
+var running = false, paused = false, runToken = 0;
+var currentIdx = -1;
+var waitTimer = null, waitEnd = 0, waitRemain = 0, waitTotal = 0;
+
+var $ = function(id){ return document.getElementById(id); };
+function keyOf(w){ return w.trim().toLowerCase(); }
+function hasWord(w){ var k = keyOf(w); return words.some(function(x){ return keyOf(x.w) === k; }); }
+function addWords(list){
+  var added = 0, skipped = 0;
+  list.forEach(function(item){
+    var w = (item.w||"").trim();
+    if(!w) return;
+    if(hasWord(w)){ skipped++; return; }
+    words.push({w:w, zh:(item.zh||"").trim(), src:item.src||"匯入"});
+    added++;
+  });
+  return {added:added, skipped:skipped};
+}
+
+/* ================= 每輪 30 個：不足自動隨機補滿 ================= */
+var ROUND_SIZE = 30;
+function shuffledCopy(arr){
+  var a = arr.slice();
+  for(var i = a.length-1; i>0; i--){ var j = Math.floor(Math.random()*(i+1)); var t = a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function fillToRound(){
+  if(words.length >= ROUND_SIZE) return 0;
+  // 先從目前所選年級抽，不夠再依序從其他年級補；清單已有與跨年級重複的字都跳過
+  var order = [selectedGrade,1,2,3,4,5,6].filter(function(g,i,arr){ return arr.indexOf(g)===i; });
+  var seen = {}, pool = [];
+  words.forEach(function(x){ seen[keyOf(x.w)] = true; });
+  order.forEach(function(g){
+    shuffledCopy(BANK[g].words).forEach(function(p){
+      var k = keyOf(p[0]);
+      if(seen[k]) return; seen[k] = true;
+      pool.push({w:p[0], zh:p[1], src:BANK[g].label});
+    });
+  });
+  var need = ROUND_SIZE - words.length;
+  return addWords(pool.slice(0, need)).added;
+}
+
+/* ================= 清單渲染 ================= */
+function renderList(){
+  $("totNum").textContent = words.length;
+  $("listCount").textContent = words.length;
+  var area = $("listArea");
+  if(running){
+    area.innerHTML = '<div class="empty">🔇 聽寫進行中，先不露答案 — 專心聽、用心寫！<br>（共 ' + words.length + ' 個單字，播完會自動打開答案表）</div>';
+    return;
+  }
+  if(!words.length){
+    area.innerHTML = '<div class="empty">清單還是空的。<br>在上方「匯入單字」貼上你的指定練習，或用「隨機加入」抽一組年級字庫。</div>';
+    return;
+  }
+  var html = '<table><thead><tr><th>#</th><th>單字</th><th>中文</th><th>來源</th><th></th></tr></thead><tbody>';
+  words.forEach(function(x,i){
+    html += '<tr><td class="num">'+(i+1)+'</td><td class="w">'+escapeHtml(x.w)+'</td><td>'+(showZh?escapeHtml(x.zh||"—"):"•••")+'</td><td class="src"><span class="source'+(x.src==="匯入"?" imp":"")+'">'+escapeHtml(x.src)+'</span></td><td class="del"><button class="delbtn" data-del="'+i+'" aria-label="刪除 '+escapeHtml(x.w)+'">✕</button></td></tr>';
+  });
+  html += '</tbody></table>';
+  area.innerHTML = html;
+  area.querySelectorAll("[data-del]").forEach(function(b){
+    b.addEventListener("click", function(){
+      words.splice(parseInt(b.getAttribute("data-del"),10),1);
+      renderList();
+    });
+  });
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+/* ================= 年級選擇 ================= */
+function renderGrades(){
+  var box = $("gradePicker"); box.innerHTML = "";
+  [1,2,3,4,5,6].forEach(function(g){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "grade";
+    b.setAttribute("aria-pressed", g===selectedGrade ? "true":"false");
+    b.innerHTML = "國小 " + g + " 年級<small>" + GRADE_NOTES[g] + "</small>";
+    b.addEventListener("click", function(){ selectedGrade = g; renderGrades(); $("randMsg").textContent = ""; });
+    box.appendChild(b);
+  });
+}
+
+/* ================= 匯入 ================= */
+function parseImport(text){
+  var out = [];
+  text.split(/\r?\n/).forEach(function(line){
+    line = line.trim(); if(!line) return;
+    var parts = line.split(/[,，\t]/);
+    var w = (parts[0]||"").trim();
+    var zh = parts.slice(1).join("，").trim();
+    if(w) out.push({w:w, zh:zh, src:"匯入"});
+  });
+  return out;
+}
+function doImport(text, msgEl){
+  var parsed = parseImport(text);
+  if(!parsed.length){ msgEl.textContent = "沒有讀到單字，請確認格式（一行一個）。"; msgEl.className = "msg warn"; return; }
+  var r = addWords(parsed);
+  var filled = fillToRound();
+  msgEl.className = "msg";
+  msgEl.textContent = "✅ 成功加入 " + r.added + " 個單字，略過 " + r.skipped + " 個重複。這份就是你的指定練習。"
+    + (filled ? "清單不足 " + ROUND_SIZE + " 個，已隨機補入 " + filled + " 個，湊滿本輪 " + ROUND_SIZE + " 個。" : "");
+  renderList();
+}
+$("btnImport").addEventListener("click", function(){
+  doImport($("importBox").value, $("importMsg"));
+  if(parseImport($("importBox").value).length) $("importBox").value = "";
+});
+$("fileInput").addEventListener("change", function(e){
+  var f = e.target.files[0]; if(!f) return;
+  var reader = new FileReader();
+  reader.onload = function(){ doImport(String(reader.result||""), $("importMsg")); };
+  reader.readAsText(f);
+  e.target.value = "";
+});
+$("btnSample").addEventListener("click", function(){
+  $("importBox").value = "apple,蘋果\nbanana,香蕉\nelephant,大象\nhappy,開心的\nlibrary,圖書館";
+});
+
+/* ================= 隨機加入 ================= */
+$("btnRandom").addEventListener("click", function(){
+  var bank = BANK[selectedGrade];
+  var pool = bank.words.filter(function(p){ return !hasWord(p[0]); });
+  var want = parseInt($("randCount").value,10);
+  // 洗牌抽取
+  for(var i = pool.length-1; i>0; i--){ var j = Math.floor(Math.random()*(i+1)); var t = pool[i]; pool[i]=pool[j]; pool[j]=t; }
+  var pick = pool.slice(0, want).map(function(p){ return {w:p[0], zh:p[1], src:bank.label}; });
+  var msg = $("randMsg");
+  if(!pick.length){ msg.className="msg warn"; msg.textContent = bank.label + "字庫裡的字都已經在清單裡了，換個年級或先清空清單吧。"; return; }
+  var r = addWords(pick);
+  msg.className = "msg";
+  msg.textContent = "從「" + bank.label + "」隨機加入 " + r.added + " 個單字" + (pick.length < want ? "（這個年級還沒抽過的只剩 " + pick.length + " 個）" : "") + "。";
+  renderList();
+});
+
+/* ================= 清單操作 ================= */
+$("btnShuffle").addEventListener("click", function(){
+  for(var i = words.length-1; i>0; i--){ var j = Math.floor(Math.random()*(i+1)); var t = words[i]; words[i]=words[j]; words[j]=t; }
+  renderList();
+});
+$("btnToggleAns").addEventListener("click", function(){ showZh = !showZh; renderList(); });
+$("btnClear").addEventListener("click", function(){
+  if(running) stopDictation();
+  words = []; $("checkWrap").classList.add("hidden"); renderList();
+});
+
+/* ================= 發音設定與語音 ================= */
+var accent = "en-US";        // 預設美式
+var rateKey = "slow";        // 預設慢（給國小學生）
+var chosenVoiceURI = "";     // "" = 自動
+var RATES = { slow: 0.72, normal: 0.95 };
+function normLang(l){ return String(l||"").replace("_","-").toLowerCase(); }
+function allVoices(){ try{ return speechSynthesis.getVoices() || []; }catch(e){ return []; } }
+function voicesForAccent(){
+  var a = normLang(accent);
+  return allVoices().filter(function(v){ return normLang(v.lang) === a; });
+}
+function pickVoice(){
+  var vs = allVoices(); if(!vs.length) return null;
+  if(chosenVoiceURI){
+    var c = vs.filter(function(v){ return v.voiceURI === chosenVoiceURI; })[0];
+    if(c) return c;
+  }
+  var m = voicesForAccent()[0];
+  if(m) return m;
+  return vs.filter(function(v){ return /^en/i.test(normLang(v.lang)); })[0] || null;
+}
+function refreshVoiceList(){
+  var sel = $("voiceSelect"); if(!sel) return;
+  var list = voicesForAccent();
+  var prev = chosenVoiceURI;
+  sel.innerHTML = "";
+  var auto = document.createElement("option");
+  auto.value = ""; auto.textContent = "自動（裝置預設）";
+  sel.appendChild(auto);
+  list.forEach(function(v){
+    var o = document.createElement("option");
+    o.value = v.voiceURI; o.textContent = v.name + "（" + v.lang + "）";
+    sel.appendChild(o);
+  });
+  if(prev && list.some(function(v){ return v.voiceURI === prev; })) sel.value = prev;
+  else { chosenVoiceURI = ""; sel.value = ""; }
+  var msg = $("voiceMsg");
+  if(!("speechSynthesis" in window)){ msg.className="msg warn"; msg.textContent = "此瀏覽器不支援語音朗讀，請換 Chrome / Safari / Edge 試試。"; return; }
+  if(!allVoices().length){ msg.className="msg"; msg.textContent = "正在載入裝置語音清單…若一直空白，裝置可能沒有安裝英文語音。"; return; }
+  if(!list.length){ msg.className="msg warn"; msg.textContent = "此裝置沒有 " + accent + " 的語音，朗讀時會自動改用最接近的英文語音。"; }
+  else { msg.className="msg"; msg.textContent = "此裝置有 " + list.length + " 個 " + accent + " 語音可選。"; }
+}
+function wireSeg(id, attr, cb){
+  var box = $(id);
+  box.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      box.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      cb(b.getAttribute(attr));
+    });
+  });
+}
+wireSeg("accentSeg","data-accent", function(v){ accent = v; chosenVoiceURI = ""; refreshVoiceList(); });
+wireSeg("rateSeg","data-rate", function(v){ rateKey = v; });
+$("voiceSelect").addEventListener("change", function(){ chosenVoiceURI = this.value; });
+$("btnPreview").addEventListener("click", function(){ speakOnce("apple"); });
+/* ===== 裝置語音檢測：實際呼叫 getVoices() 查詢，不假裝 ===== */
+function getVoicesAsync(){
+  return new Promise(function(resolve){
+    var vs = allVoices();
+    if(vs.length){ resolve(vs); return; }
+    var done = false;
+    function finish(){ if(done) return; done = true; resolve(allVoices()); }
+    if("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", function h(){ finish(); speechSynthesis.removeEventListener("voiceschanged", h); });
+    setTimeout(finish, 1500);
+  });
+}
+$("btnDetect").addEventListener("click", async function(){
+  var box = $("detectResult");
+  box.classList.remove("hidden");
+  if(!("speechSynthesis" in window)){
+    box.innerHTML = '<div class="detectwarn">⚠️ 此瀏覽器不支援語音朗讀（speechSynthesis），請改用 Chrome、Safari 或 Edge 開啟本頁。</div>';
+    return;
+  }
+  box.innerHTML = '<p class="hint" style="margin:0">檢測中…正在向裝置查詢語音清單</p>';
+  var vs = await getVoicesAsync();
+  var en = vs.filter(function(v){ return /^en/i.test(normLang(v.lang)); });
+  if(!en.length){
+    box.innerHTML = '<div class="detectwarn"><b>⚠️ 這台裝置找不到任何英文語音</b><br>請先到裝置設定下載英文語音，再回來檢測一次：<br>・iPhone／iPad：設定 → 輔助使用 → 朗讀內容 → 聲音 → English，下載任一英文語音<br>・Android：設定 → 一般管理／語言與輸入 → 文字轉語音輸出 → 安裝語音資料 → 英文<br>・Windows：設定 → 時間與語言 → 語音 → 新增語音（English）</div>';
+    return;
+  }
+  var accents = [["en-US","🇺🇸 美式 en-US"],["en-GB","🇬🇧 英式 en-GB"],["en-AU","🇦🇺 澳式 en-AU"]];
+  var summary = accents.map(function(a){
+    var n = en.filter(function(v){ return normLang(v.lang) === a[0].toLowerCase(); }).length;
+    return a[1] + (n ? " ✓ 有 " + n + " 個" : " ✗ 無");
+  }).join("　");
+  var html = '<p style="margin:0 0 6px;font-weight:800">✅ 檢測完成：這台裝置共有 ' + en.length + ' 個英文語音</p>';
+  html += '<p class="hint" style="margin:0 0 8px">可用口音：' + summary + '</p>';
+  html += '<ul class="voicelist">';
+  en.slice().sort(function(x,y){ return normLang(x.lang) < normLang(y.lang) ? -1 : 1; }).forEach(function(v){
+    html += '<li><span class="vname">' + escapeHtml(v.name) + '</span><span class="vlang">' + escapeHtml(v.lang) + '</span></li>';
+  });
+  html += '</ul><p class="hint" style="margin:8px 0 0">在上方先選口音、再從「語音」下拉選單挑要用哪一個；清單裡沒有的口音，就是這台裝置沒有提供。</p>';
+  box.innerHTML = html;
+});
+if("speechSynthesis" in window){
+  speechSynthesis.onvoiceschanged = refreshVoiceList;
+}
+var speakFailureShown = false;
+function noteSpeakFailure(err){
+  if(speakFailureShown) return; speakFailureShown = true;
+  var msg = $("voiceMsg");
+  if(!msg) return;
+  msg.className = "msg warn";
+  msg.textContent = "⚠️ 裝置回報朗讀失敗（" + err + "），所以沒有聲音。請按下方「檢測裝置語音」，確認這台裝置有可用的英文語音。";
+}
+function speakOnce(text){
+  return new Promise(function(resolve){
+    if(!("speechSynthesis" in window)){ resolve(); return; }
+    var done = false;
+    function finish(){ if(!done){ done = true; resolve(); } }
+    function attempt(isRetry){
+      var started = false;
+      try{ speechSynthesis.resume(); }catch(e){} // 解開先前 pause()/cancel() 卡住的暫停狀態，否則會排隊不出聲
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = accent; u.rate = RATES[rateKey] || 0.72;
+      var v = pickVoice(); if(v) u.voice = v;
+      u.onstart = function(){ started = true; };
+      u.onend = finish;
+      u.onerror = function(ev){
+        if(ev && ev.error && ev.error !== "interrupted" && ev.error !== "canceled") noteSpeakFailure(ev.error);
+        finish();
+      };
+      speechSynthesis.speak(u);
+      // 看門狗：部分裝置（尤其 iOS）會默默吞掉排隊的朗讀、永遠不觸發 onstart；
+      // 1.5 秒還沒開始出聲就取消重唸一次。
+      setTimeout(function(){
+        if(done || started || isRetry) return;
+        try{ speechSynthesis.cancel(); }catch(e){}
+        setTimeout(function(){ if(!done) attempt(true); }, 120);
+      }, 1500);
+    }
+    attempt(false);
+    setTimeout(finish, 6000); // 保底，避免某些裝置不觸發 onend
+  });
+}
+function sleep(ms, token){
+  return new Promise(function(resolve){
+    var start = Date.now();
+    (function tick(){
+      if(token !== runToken){ resolve(false); return; }
+      if(paused){ setTimeout(tick, 150); return; }
+      if(Date.now()-start >= ms){ resolve(true); return; }
+      setTimeout(tick, 100);
+    })();
+  });
+}
+/* 5 秒倒數（含圓環） */
+function countdown(sec, token){
+  return new Promise(function(resolve){
+    waitTotal = sec*1000; waitRemain = waitTotal; waitEnd = Date.now()+waitTotal;
+    var C = 276.5;
+    var lastTick = Date.now();
+    function frame(){
+      if(token !== runToken){ cleanup(); resolve(false); return; }
+      var now = Date.now();
+      if(paused){ lastTick = now; waitTimer = setTimeout(frame, 150); return; }
+      // 每幀扣掉實際經過的時間，剩餘時間才會真的遞減（舊寫法每幀把期限重設為 now+剩餘，倒數永遠卡在原秒數）
+      waitRemain = Math.max(0, waitRemain - (now - lastTick));
+      lastTick = now;
+      waitEnd = now + waitRemain;
+      var remain = waitRemain;
+      var frac = waitTotal ? remain/waitTotal : 0;
+      $("ringBar").style.strokeDashoffset = String(C*(1-frac));
+      $("ringNum").textContent = remain>0 ? String(Math.ceil(remain/1000)) : "";
+      if(remain <= 0){ cleanup(); resolve(true); return; }
+      waitTimer = setTimeout(frame, 100);
+    }
+    function cleanup(){ if(waitTimer){ clearTimeout(waitTimer); waitTimer=null; } $("ringNum").textContent=""; $("ringBar").style.strokeDashoffset="276.5"; }
+    frame();
+  });
+}
+
+/* ================= 聽寫流程 ================= */
+function setPlayerUI(){
+  $("btnStart").disabled = running;
+  $("btnPause").disabled = !running;
+  $("btnReplay").disabled = !running;
+  $("btnStop").disabled = !running;
+  $("btnPause").textContent = paused ? "▶ 繼續" : "⏸ 暫停";
+}
+async function runDictation(){
+  var token = ++runToken;
+  running = true; paused = false;
+  $("checkWrap").classList.add("hidden");
+  setPlayerUI(); renderList();
+  if("speechSynthesis" in window) speechSynthesis.cancel();
+  // 先等裝置語音清單載入完成再開唸；清單還沒回來就 speak() 會挑不到語音、可能靜默
+  var vsNow = await getVoicesAsync();
+  refreshVoiceList();
+  if(token !== runToken) return;
+  if(!vsNow.filter(function(v){ return /^en/i.test(normLang(v.lang)); }).length){
+    var vm = $("voiceMsg"); vm.className = "msg warn";
+    vm.textContent = "⚠️ 這台裝置目前沒有偵測到英文語音，可能會沒有聲音。請按下方「檢測裝置語音」查看下載方式。";
+  }
+  // iOS 在 cancel() 緊接著 speak() 時會吞掉第一句，先緩一下再開始
+  await new Promise(function(r){ setTimeout(r, 180); });
+  if(token !== runToken) return;
+  for(var i=0; i<words.length; i++){
+    if(token !== runToken) return;
+    currentIdx = i;
+    var item = words[i];
+    $("curNum").textContent = i+1;
+    $("wordSpot").innerHTML = "🔊 仔細聽…";
+    for(var rep=1; rep<=2; rep++){
+      if(token !== runToken) return;
+      while(paused){ await new Promise(function(r){ setTimeout(r,150); }); if(token!==runToken) return; }
+      $("statusText").textContent = "第 " + (i+1) + " 個單字 · 第 " + rep + " 次";
+      await speakOnce(item.w);
+      if(token !== runToken) return;
+      if(rep === 1){ var ok1 = await sleep(900, token); if(!ok1) return; }
+    }
+    if(i < words.length-1){
+      $("statusText").textContent = "✏️ 寫答案 — 休息 5 秒，準備下一個";
+      $("wordSpot").innerHTML = "✏️ 寫下來…";
+      var ok = await countdown(5, token);
+      if(!ok) return;
+    }
+  }
+  if(token !== runToken) return;
+  finishDictation();
+}
+function finishDictation(){
+  running = false; paused = false; currentIdx = -1;
+  $("curNum").textContent = "✓";
+  $("statusText").textContent = "聽寫完成！往下對答案吧";
+  var last = words[words.length-1];
+  $("wordSpot").innerHTML = last ? escapeHtml(last.w) + '<span class="zh">最後一個字 · ' + escapeHtml(last.zh||"") + "</span>" : "完成！";
+  setPlayerUI(); renderList();
+  var cl = $("checkList"); cl.innerHTML = "";
+  words.forEach(function(x,i){
+    var d = document.createElement("div"); d.className = "checkitem";
+    d.innerHTML = '<span class="n">'+(i+1)+'.</span><span class="w">'+escapeHtml(x.w)+'</span><span>'+escapeHtml(x.zh||"")+'</span><button class="btn btn-line btn-sm" style="margin-left:auto;min-height:38px">🔊 再聽一次</button>';
+    d.querySelector("button").addEventListener("click", function(){ speakOnce(x.w); });
+    cl.appendChild(d);
+  });
+  $("checkWrap").classList.remove("hidden");
+  $("checkWrap").scrollIntoView({behavior:"smooth", block:"start"});
+}
+function stopDictation(){
+  runToken++;
+  running = false; paused = false; currentIdx = -1;
+  if("speechSynthesis" in window) speechSynthesis.cancel();
+  if(waitTimer){ clearTimeout(waitTimer); waitTimer = null; }
+  $("ringNum").textContent = ""; $("ringBar").style.strokeDashoffset = "276.5";
+  $("curNum").textContent = "–";
+  $("statusText").textContent = "已停止 — 調整好清單後可以重新開始";
+  $("wordSpot").innerHTML = "🎧 準備好了嗎？";
+  setPlayerUI(); renderList();
+}
+$("btnStart").addEventListener("click", function(){
+  if(!words.length){
+    $("statusText").textContent = "清單是空的 — 先匯入單字或隨機加入一組";
+    $("importBox").focus();
+    return;
+  }
+  // 每輪固定 30 個：開始前若被刪到不足 30，先隨機補滿
+  if(fillToRound()) renderList();
+  runDictation();
+});
+$("btnPause").addEventListener("click", function(){
+  if(!running) return;
+  paused = !paused;
+  if("speechSynthesis" in window){
+    if(paused) speechSynthesis.pause(); else speechSynthesis.resume();
+  }
+  $("statusText").textContent = paused ? "⏸ 已暫停" : $("statusText").textContent;
+  setPlayerUI();
+});
+$("btnReplay").addEventListener("click", async function(){
+  if(currentIdx < 0 || !words[currentIdx]) return;
+  var w = words[currentIdx].w;
+  await speakOnce(w); await sleep(700, runToken); await speakOnce(w);
+});
+$("btnStop").addEventListener("click", stopDictation);
+
+/* ================= 初始化：先放一組 2 年級示範，再隨機補滿 30 個，讓頁面開起來就能練 ================= */
+addWords(BANK[2].words.slice(0,10).map(function(p){ return {w:p[0], zh:p[1], src:"國小 2 年級"}; }));
+fillToRound();
+renderGrades();
+renderList();
+setPlayerUI();
+refreshVoiceList();
+</script>
+</body>
+</html>
