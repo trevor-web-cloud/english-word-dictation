@@ -496,8 +496,33 @@ function getVoicesAsync(){
     var vs = allVoices();
     if(vs.length){ resolve(vs); return; }
     var done = false;
-    function finish(){ if(done) return; done = true; resolve(allVoices()); }
-    if("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", function h(){ finish(); speechSynthesis.removeEventListener("voiceschanged", h); });
+    var chained = false, prevOnChanged = null;
+    function onChanged(){ finish(); }
+    function cleanup(){
+      try{
+        if(typeof speechSynthesis.removeEventListener === "function") speechSynthesis.removeEventListener("voiceschanged", onChanged);
+      }catch(e){}
+      if(chained){ chained = false; try{ speechSynthesis.onvoiceschanged = prevOnChanged; }catch(e){} }
+    }
+    function finish(){ if(done) return; done = true; cleanup(); resolve(allVoices()); }
+    // Safari 傳統上 speechSynthesis 沒有 addEventListener（只有 onvoiceschanged 屬性）；
+    // 直接呼叫會丟 TypeError 中斷整個 Promise，所以先判斷型別、整段包 try/catch，
+    // 並確保下方 1.5 秒逾時備援無論如何都會被設定。
+    try{
+      if("speechSynthesis" in window){
+        if(typeof speechSynthesis.addEventListener === "function"){
+          speechSynthesis.addEventListener("voiceschanged", onChanged);
+        } else if("onvoiceschanged" in speechSynthesis){
+          // 串接既有的 onvoiceschanged（refreshVoiceList），不要把它蓋掉
+          prevOnChanged = speechSynthesis.onvoiceschanged;
+          speechSynthesis.onvoiceschanged = function(ev){
+            if(typeof prevOnChanged === "function"){ try{ prevOnChanged.call(speechSynthesis, ev); }catch(e){} }
+            onChanged();
+          };
+          chained = true;
+        }
+      }
+    }catch(e){ /* 監聽註冊失敗沒關係，逾時備援會接手 */ }
     setTimeout(finish, 1500);
   });
 }

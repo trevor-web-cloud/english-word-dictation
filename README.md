@@ -32,4 +32,5 @@ https://trevor-web-cloud.github.io/english-word-dictation/
 
 ## 版本紀錄
 
+- 2026-11-28：Safari 語音清單相容性修正——`voiceschanged` 監聽改為先判斷 `addEventListener` 是否存在並包 try/catch，無此 API 時改串接 `onvoiceschanged`，且確保 1.5 秒逾時備援無論如何都會設定，避免 Safari 上抓語音中斷導致無聲。
 - 2026-11-28：初版上架 GitHub Pages（每輪 30 個規則、匯入指定練習、1–6 年級隨機字庫、口音／速度設定、裝置語音檢測）。
