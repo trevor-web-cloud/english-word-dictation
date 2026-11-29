@@ -141,6 +141,10 @@ footer{margin-top:22px;color:var(--muted);font-size:13.5px;text-align:center}
       </svg>
     </div>
     <div class="p-word" id="wordSpot">🎧 準備好了嗎？</div>
+    <div id="revealWrap" class="hidden" style="margin-top:6px;position:relative;z-index:1">
+      <button class="btn btn-ghost" id="btnReveal" type="button">👁 顯示這個單字的答案</button>
+      <div id="revealAnswer" class="hidden" style="margin-top:10px;display:inline-block;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.55);border-radius:14px;padding:10px 20px;font-family:'Nunito',sans-serif;font-weight:900;font-size:26px;letter-spacing:.04em"></div>
+    </div>
     <div class="p-btns">
       <button class="btn btn-start" id="btnStart">▶ 開始聽寫</button>
       <button class="btn btn-ghost" id="btnPause" disabled>⏸ 暫停</button>
@@ -247,7 +251,7 @@ footer{margin-top:22px;color:var(--muted);font-size:13.5px;text-align:center}
       </div>
       <span id="ansState" style="font-size:13.5px;color:var(--muted);font-weight:700">目前：👀 顯示答案</span>
     </div>
-    <p class="hint" style="margin:6px 0 0">這個開關同時管「練習清單」和聽寫完的「答案表」：遮蔽時英文和中文都以 •••• 遮住，每一列仍可按 👁 單獨看、按 🔊 重聽。聽寫進行中一律遮蔽，開關不會變成偷看工具；聽寫結束後，再用開關決定答案要不要打開。</p>
+    <p class="hint" style="margin:6px 0 0">這個開關同時管「練習清單」和聽寫完的「答案表」：遮蔽時英文和中文都以 •••• 遮住，每一列仍可按 👁 單獨看、按 🔊 重聽。聽寫進行中一律遮蔽，開關不會變成偷看工具；聽寫結束後，再用開關決定答案要不要打開。例外只有一個：聽寫時每個單字唸完、寫答案休息期間，播放器會出現「顯示這個單字的答案」按鈕，想看才按，只顯示當下那一個字，不按就照常遮蔽前進。</p>
     <div id="listArea"></div>
     <div class="row">
       <button class="btn btn-line btn-sm" id="btnShuffle">🔀 打亂順序</button>
@@ -649,6 +653,18 @@ $("btnDetect").addEventListener("click", async function(){
 if("speechSynthesis" in window){
   speechSynthesis.onvoiceschanged = refreshVoiceList;
 }
+/* ===== iOS 解鎖：speechSynthesis 必須在使用者點擊的手勢內同步呼叫過 speak()，
+   之後非同步流程（倒數、迴圈）再唸才不會被 iOS 靜默吞掉。
+   在「開始聽寫」的 click handler 裡同步呼叫本函式，先唸一個無聲的空白 utterance 解鎖音訊通道。 ===== */
+function unlockSpeech(){
+  if(!("speechSynthesis" in window)) return;
+  try{
+    speechSynthesis.resume();
+    var u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0; u.rate = 1; u.lang = accent;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
 var speakFailureShown = false;
 function noteSpeakFailure(err){
   if(speakFailureShown) return; speakFailureShown = true;
@@ -666,8 +682,11 @@ function speakOnce(text){
       var started = false;
       try{ speechSynthesis.resume(); }catch(e){} // 解開先前 pause()/cancel() 卡住的暫停狀態，否則會排隊不出聲
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = accent; u.rate = RATES[rateKey] || 0.72;
-      var v = pickVoice(); if(v) u.voice = v;
+      u.lang = accent; u.rate = RATES[rateKey] || 0.72; u.volume = 1; u.pitch = 1;
+      var v = pickVoice();
+      // iOS 上若硬塞 lang 與口音不一致的 voice 可能整句無聲；只有使用者明確選的語音、
+      // 或 lang 與口音一致的語音才指定 voice，其餘交給系統依 lang 挑選
+      if(v && (chosenVoiceURI || normLang(v.lang) === normLang(accent))) u.voice = v;
       u.onstart = function(){ started = true; };
       u.onend = finish;
       u.onerror = function(ev){
@@ -679,6 +698,8 @@ function speakOnce(text){
       // 1.5 秒還沒開始出聲就取消重唸一次。
       setTimeout(function(){
         if(done || started || isRetry) return;
+        // 已在出聲只是 onstart 沒觸發（iOS 偶發）時不要誤殺這一句
+        try{ if(speechSynthesis.speaking){ started = true; return; } }catch(e){}
         try{ speechSynthesis.cancel(); }catch(e){}
         setTimeout(function(){ if(!done) attempt(true); }, 120);
       }, 1500);
@@ -725,6 +746,34 @@ function countdown(sec, token){
 }
 
 /* ================= 聽寫流程 ================= */
+/* ================= 逐字揭曉（僅聽寫休息期間、僅目前這一個單字） =================
+   全域答案開關在聽寫中仍不生效；這是唯一例外，且必須由使用者當場點擊觸發。
+   只寫播放器區，不動 answersShown / peekList / peekCheck，清單與答案表遮蔽狀態不受影響。 */
+var revealedIdx = -1;
+function showRevealButton(idx){
+  revealedIdx = -1;
+  $("revealAnswer").classList.add("hidden");
+  $("revealAnswer").textContent = "";
+  var b = $("btnReveal");
+  b.classList.remove("hidden"); b.disabled = false;
+  b.textContent = "👁 顯示這個單字的答案";
+  $("revealWrap").classList.remove("hidden");
+}
+function hideReveal(){
+  revealedIdx = -1;
+  var w = $("revealWrap"); if(w) w.classList.add("hidden");
+  var a = $("revealAnswer"); if(a){ a.classList.add("hidden"); a.textContent = ""; }
+}
+$("btnReveal").addEventListener("click", function(){
+  if(!running || currentIdx < 0 || !words[currentIdx]) return;
+  revealedIdx = currentIdx;
+  var item = words[currentIdx];
+  var a = $("revealAnswer");
+  a.innerHTML = escapeHtml(item.w) + (item.zh ? '<span style="display:block;font-family:\'Noto Sans TC\',sans-serif;font-size:16px;font-weight:500;letter-spacing:0;opacity:.92">' + escapeHtml(item.zh) + "</span>" : "");
+  a.classList.remove("hidden");
+  var b = $("btnReveal");
+  b.textContent = "✅ 已顯示本字答案"; b.disabled = true;
+});
 function setPlayerUI(){
   $("btnStart").disabled = running;
   $("btnPause").disabled = !running;
@@ -737,22 +786,28 @@ async function runDictation(){
   running = true; paused = false;
   peekList = {}; peekCheck = {}; // 開始聽寫：清掉逐列偷看狀態，進行中一律遮蔽
   $("checkWrap").classList.add("hidden");
+  hideReveal();
   setPlayerUI(); renderList();
-  if("speechSynthesis" in window) speechSynthesis.cancel();
-  // 先等裝置語音清單載入完成再開唸；清單還沒回來就 speak() 會挑不到語音、可能靜默
-  var vsNow = await getVoicesAsync();
+  // iOS 關鍵：第一句 speak() 必須緊貼使用者點擊的手勢同步發出。
+  // 舊寫法先 await 等語音清單（最長 1.5 秒）再開唸，手勢授權早已失效，iOS 會靜默吞掉朗讀。
+  // 改為：click handler 已先 unlockSpeech() 解鎖；這裡只同步讀目前已載入的清單，
+  // 清單未載入完成就先用 lang 讓系統挑預設英文語音，背景載入完成後再 refreshVoiceList。
+  if("speechSynthesis" in window && (speechSynthesis.speaking || speechSynthesis.pending)){
+    try{ speechSynthesis.cancel(); }catch(e){}
+  }
+  var vsNow = allVoices();
   refreshVoiceList();
-  if(token !== runToken) return;
-  if(!vsNow.filter(function(v){ return /^en/i.test(normLang(v.lang)); }).length){
+  if(!vsNow.length){
+    getVoicesAsync().then(function(){ refreshVoiceList(); });
+  } else if(!vsNow.filter(function(v){ return /^en/i.test(normLang(v.lang)); }).length){
     var vm = $("voiceMsg"); vm.className = "msg warn";
     vm.textContent = "⚠️ 這台裝置目前沒有偵測到英文語音，可能會沒有聲音。請按下方「檢測裝置語音」查看下載方式。";
   }
-  // iOS 在 cancel() 緊接著 speak() 時會吞掉第一句，先緩一下再開始
-  await new Promise(function(r){ setTimeout(r, 180); });
   if(token !== runToken) return;
   for(var i=0; i<words.length; i++){
     if(token !== runToken) return;
     currentIdx = i;
+    hideReveal(); // 進入新單字：上一個字的揭曉清除，新單字重新遮蔽
     var item = words[i];
     $("curNum").textContent = i+1;
     $("wordSpot").innerHTML = "🔊 仔細聽…";
@@ -764,14 +819,17 @@ async function runDictation(){
       if(token !== runToken) return;
       if(rep === 1){ var ok1 = await sleep(900, token); if(!ok1) return; }
     }
-    if(i < words.length-1){
-      // 每一輪休息開始時才讀取設定值：聽寫中修改秒數，從下一個單字的休息生效，不打斷目前這一輪
-      var thisRest = restSec;
-      $("statusText").textContent = "✏️ 寫答案 — 休息 " + thisRest + " 秒，準備下一個";
-      $("wordSpot").innerHTML = "✏️ 寫下來…";
-      var ok = await countdown(thisRest, token);
-      if(!ok) return;
-    }
+    // 每個單字唸完 2 次都進入寫答案休息（含最後一個字，也需要寫答案時間）：
+    // 休息期間顯示「顯示這個單字的答案」按鈕，由使用者自己決定點不點；
+    // 不點就維持遮蔽、倒數照常走完自動前進，按鈕不是必經步驟。
+    // 每一輪休息開始時才讀取設定值：聽寫中修改秒數，從下一個單字的休息生效，不打斷目前這一輪
+    var thisRest = restSec;
+    $("statusText").textContent = "✏️ 寫答案 — 休息 " + thisRest + " 秒" + (i < words.length-1 ? "，準備下一個" : "");
+    $("wordSpot").innerHTML = "✏️ 寫下來…";
+    showRevealButton(i);
+    var ok = await countdown(thisRest, token);
+    hideReveal();
+    if(!ok) return;
   }
   if(token !== runToken) return;
   finishDictation();
@@ -800,6 +858,7 @@ function renderCheckList(){
 }
 function finishDictation(){
   running = false; paused = false; currentIdx = -1;
+  hideReveal();
   $("curNum").textContent = "✓";
   $("statusText").textContent = answersShown ? "聽寫完成！往下對答案吧" : "聽寫完成！答案目前遮蔽中 — 到練習清單上方把「答案顯示」切到開啟，或在答案表逐列按 👁 看";
   var last = words[words.length-1];
@@ -812,6 +871,7 @@ function finishDictation(){
 function stopDictation(){
   runToken++;
   running = false; paused = false; currentIdx = -1;
+  hideReveal();
   if("speechSynthesis" in window) speechSynthesis.cancel();
   if(waitTimer){ clearTimeout(waitTimer); waitTimer = null; }
   $("ringNum").textContent = ""; $("ringBar").style.strokeDashoffset = "276.5";
@@ -821,6 +881,8 @@ function stopDictation(){
   setPlayerUI(); renderList();
 }
 $("btnStart").addEventListener("click", function(){
+  // iOS 解鎖必須在 click 手勢內同步執行，放在任何 await / 非同步流程之前
+  unlockSpeech();
   if(!words.length){
     $("statusText").textContent = "清單是空的 — 先匯入單字或隨機加入一組";
     $("importBox").focus();
