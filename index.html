@@ -76,6 +76,8 @@ input[type=file]{display:none}
 .grade[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
 .grade[aria-pressed="true"] small{color:rgba(255,255,255,.85)}
 select{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);color:var(--ink);font-weight:700}
+input[type=number]{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);color:var(--ink);font-weight:700;width:78px;text-align:center;min-height:44px}
+input[type=number]:focus{outline:2px solid var(--teal);outline-offset:1px}
 .setrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 .setlabel{font-weight:800;width:44px;flex:none}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
@@ -97,9 +99,11 @@ th{text-align:left;font-size:13px;color:var(--muted);padding:8px 10px;border-bot
 td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:16px}
 td.w{font-family:"Nunito",sans-serif;font-weight:800;font-size:17px}
 td.num{color:var(--muted);width:44px}
-td.del{width:52px;text-align:right}
+td.del{text-align:right;white-space:nowrap}
 .delbtn{background:none;border:0;color:var(--coral);font-size:19px;cursor:pointer;width:40px;height:40px;border-radius:50%;line-height:1}
 .delbtn:hover{background:var(--surface2)}
+.rowbtn{background:none;border:0;font-size:16px;cursor:pointer;width:36px;height:40px;border-radius:50%;line-height:1;padding:0}
+.rowbtn:hover{background:var(--surface2)}
 .empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:15px}
 .source{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--surface2);color:var(--muted);white-space:nowrap}
 .source.imp{background:var(--amber-soft);color:#8a5d00}
@@ -120,7 +124,7 @@ footer{margin-top:22px;color:var(--muted);font-size:13.5px;text-align:center}
   <div class="rulebar" aria-label="聽寫規則">
     <span>每輪共 <b>30</b> 個單字</span>
     <span>每個單字 <b>唸 2 次</b></span>
-    <span>唸完停 <b>5 秒</b> 寫答案</span>
+    <span>唸完停 <b id="ruleRest">5 秒</b> 寫答案（可調整）</span>
     <span>單字 <b>不重複</b></span>
     <span>聽寫中 <b>不露答案</b></span>
   </div>
@@ -165,6 +169,18 @@ footer{margin-top:22px;color:var(--muted);font-size:13.5px;text-align:center}
         <button type="button" data-rate="normal" aria-pressed="false">🐇 正常</button>
       </div>
     </div>
+    <div class="setrow">
+      <span class="setlabel">休息</span>
+      <div class="seg" id="restSeg" role="group" aria-label="選擇休息秒數">
+        <button type="button" data-rest="3" aria-pressed="false">3 秒</button>
+        <button type="button" data-rest="5" aria-pressed="true">5 秒（預設）</button>
+        <button type="button" data-rest="8" aria-pressed="false">8 秒</button>
+        <button type="button" data-rest="10" aria-pressed="false">10 秒</button>
+      </div>
+      <label style="font-weight:700">自訂 <input type="number" id="restCustom" min="1" max="30" step="1" value="5" inputmode="numeric" aria-label="自訂休息秒數，1 到 30 秒"> 秒</label>
+    </div>
+    <p class="hint" style="margin:8px 0 0">休息秒數就是每個單字唸完 2 次後、唸下一個單字之前寫答案的時間，可設 1–30 秒（預設 5 秒）。請在開始聽寫前設定好；聽寫進行中修改，會從下一個單字的休息開始生效，不會打斷目前這一輪。</p>
+    <div class="msg" id="restMsg" role="status"></div>
     <div class="setrow">
       <span class="setlabel">語音</span>
       <select id="voiceSelect" aria-label="選擇語音" style="flex:1;min-width:180px"></select>
@@ -223,6 +239,15 @@ footer{margin-top:22px;color:var(--muted);font-size:13.5px;text-align:center}
       <h2 style="margin:0">練習清單</h2>
       <span class="countpill">共 <b id="listCount">0</b> 個單字</span>
     </div>
+    <div class="row" style="margin-top:12px">
+      <span style="font-weight:800">答案顯示</span>
+      <div class="seg" id="ansSeg" role="group" aria-label="答案顯示開關">
+        <button type="button" data-ans="show" aria-pressed="true">👀 開啟（顯示答案）</button>
+        <button type="button" data-ans="hide" aria-pressed="false">🙈 遮蔽（隱藏答案）</button>
+      </div>
+      <span id="ansState" style="font-size:13.5px;color:var(--muted);font-weight:700">目前：👀 顯示答案</span>
+    </div>
+    <p class="hint" style="margin:6px 0 0">這個開關同時管「練習清單」和聽寫完的「答案表」：遮蔽時英文和中文都以 •••• 遮住，每一列仍可按 👁 單獨看、按 🔊 重聽。聽寫進行中一律遮蔽，開關不會變成偷看工具；聽寫結束後，再用開關決定答案要不要打開。</p>
     <div id="listArea"></div>
     <div class="row">
       <button class="btn btn-line btn-sm" id="btnShuffle">🔀 打亂順序</button>
@@ -285,6 +310,9 @@ var GRADE_NOTES = {1:"最基礎的生活字",2:"顏色、數字、動物、學�
 /* ================= 狀態 ================= */
 var words = []; // {w, zh, src}
 var showZh = true;
+var answersShown = true;   // 答案顯示開關：true=開啟顯示 / false=遮蔽
+var peekList = {};         // 清單中被單獨點開看的列（遮蔽時用）
+var peekCheck = {};        // 答案表中被單獨點開看的列（遮蔽時用）
 var selectedGrade = 2;
 var running = false, paused = false, runToken = 0;
 var currentIdx = -1;
@@ -344,14 +372,35 @@ function renderList(){
   }
   var html = '<table><thead><tr><th>#</th><th>單字</th><th>中文</th><th>來源</th><th></th></tr></thead><tbody>';
   words.forEach(function(x,i){
-    html += '<tr><td class="num">'+(i+1)+'</td><td class="w">'+escapeHtml(x.w)+'</td><td>'+(showZh?escapeHtml(x.zh||"—"):"•••")+'</td><td class="src"><span class="source'+(x.src==="匯入"?" imp":"")+'">'+escapeHtml(x.src)+'</span></td><td class="del"><button class="delbtn" data-del="'+i+'" aria-label="刪除 '+escapeHtml(x.w)+'">✕</button></td></tr>';
+    var hide = !answersShown && !peekList[i];
+    var wordCell = hide ? "••••" : escapeHtml(x.w);
+    var zhCell = hide ? "••••" : (showZh ? escapeHtml(x.zh||"—") : "•••");
+    var acts = "";
+    if(!answersShown){
+      acts += '<button class="rowbtn" data-peek="'+i+'" aria-label="'+(peekList[i]?"遮回":"看")+'第 '+(i+1)+' 個單字答案">'+(peekList[i]?"🙈":"👁")+'</button>'
+            + '<button class="rowbtn" data-listen="'+i+'" aria-label="重聽第 '+(i+1)+' 個單字">🔊</button>';
+    }
+    html += '<tr><td class="num">'+(i+1)+'</td><td class="w">'+wordCell+'</td><td>'+zhCell+'</td><td class="src"><span class="source'+(x.src==="匯入"?" imp":"")+'">'+escapeHtml(x.src)+'</span></td><td class="del">'+acts+'<button class="delbtn" data-del="'+i+'" aria-label="刪除第 '+(i+1)+' 個單字">✕</button></td></tr>';
   });
   html += '</tbody></table>';
   area.innerHTML = html;
   area.querySelectorAll("[data-del]").forEach(function(b){
     b.addEventListener("click", function(){
       words.splice(parseInt(b.getAttribute("data-del"),10),1);
+      peekList = {};
       renderList();
+    });
+  });
+  area.querySelectorAll("[data-peek]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var i = parseInt(b.getAttribute("data-peek"),10);
+      peekList[i] = !peekList[i];
+      renderList();
+    });
+  });
+  area.querySelectorAll("[data-listen]").forEach(function(b){
+    b.addEventListener("click", function(){
+      speakOnce(words[parseInt(b.getAttribute("data-listen"),10)].w);
     });
   });
 }
@@ -429,6 +478,21 @@ $("btnShuffle").addEventListener("click", function(){
   renderList();
 });
 $("btnToggleAns").addEventListener("click", function(){ showZh = !showZh; renderList(); });
+/* ================= 答案顯示開關（清單＋答案表共用；聽寫進行中由 renderList/run 規則強制遮蔽） ================= */
+function setAnswersShown(show){
+  answersShown = show;
+  peekList = {}; peekCheck = {};
+  $("ansSeg").querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", (b.getAttribute("data-ans")==="show") === show ? "true" : "false");
+  });
+  var base = show ? "目前：👀 顯示答案" : "目前：🙈 遮蔽答案";
+  $("ansState").textContent = running ? base + "（聽寫進行中一律遮蔽，結束後才生效）" : base;
+  renderList();
+  if(!$("checkWrap").classList.contains("hidden")) renderCheckList();
+}
+$("ansSeg").querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click", function(){ setAnswersShown(b.getAttribute("data-ans")==="show"); });
+});
 $("btnClear").addEventListener("click", function(){
   if(running) stopDictation();
   words = []; $("checkWrap").classList.add("hidden"); renderList();
@@ -437,6 +501,7 @@ $("btnClear").addEventListener("click", function(){
 /* ================= 發音設定與語音 ================= */
 var accent = "en-US";        // 預設美式
 var rateKey = "slow";        // 預設慢（給國小學生）
+var restSec = 5;             // 寫答案休息秒數（1–30 秒，預設 5）
 var chosenVoiceURI = "";     // "" = 自動
 var RATES = { slow: 0.72, normal: 0.95 };
 function normLang(l){ return String(l||"").replace("_","-").toLowerCase(); }
@@ -488,6 +553,33 @@ function wireSeg(id, attr, cb){
 }
 wireSeg("accentSeg","data-accent", function(v){ accent = v; chosenVoiceURI = ""; refreshVoiceList(); });
 wireSeg("rateSeg","data-rate", function(v){ rateKey = v; });
+/* ===== 休息秒數：預設按鈕＋自訂輸入，範圍 1–30 秒整數，超出夾回並提示 ===== */
+function applyRestSec(n){
+  var msg = $("restMsg");
+  var v = Math.round(Number(n));
+  if(!isFinite(v)){
+    msg.className = "msg warn";
+    msg.textContent = "⚠️ 請輸入 1–30 的整數秒數，已回復為目前的 " + restSec + " 秒。";
+    $("restCustom").value = restSec;
+    return;
+  }
+  var clamped = Math.min(30, Math.max(1, v));
+  restSec = clamped;
+  $("restCustom").value = clamped;
+  $("restSeg").querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", parseInt(b.getAttribute("data-rest"),10) === clamped ? "true" : "false");
+  });
+  var rule = $("ruleRest"); if(rule) rule.textContent = clamped + " 秒";
+  if(clamped !== v){
+    msg.className = "msg warn";
+    msg.textContent = "⚠️ 超出範圍，已調整為 " + clamped + " 秒（可設 1–30 秒）。";
+  } else {
+    msg.className = "msg";
+    msg.textContent = "";
+  }
+}
+wireSeg("restSeg","data-rest", function(v){ applyRestSec(parseInt(v,10)); });
+$("restCustom").addEventListener("change", function(){ applyRestSec(this.value); });
 $("voiceSelect").addEventListener("change", function(){ chosenVoiceURI = this.value; });
 $("btnPreview").addEventListener("click", function(){ speakOnce("apple"); });
 /* ===== 裝置語音檢測：實際呼叫 getVoices() 查詢，不假裝 ===== */
@@ -606,7 +698,7 @@ function sleep(ms, token){
     })();
   });
 }
-/* 5 秒倒數（含圓環） */
+/* 休息倒數（含圓環）：總秒數由 restSec 設定決定 */
 function countdown(sec, token){
   return new Promise(function(resolve){
     waitTotal = sec*1000; waitRemain = waitTotal; waitEnd = Date.now()+waitTotal;
@@ -643,6 +735,7 @@ function setPlayerUI(){
 async function runDictation(){
   var token = ++runToken;
   running = true; paused = false;
+  peekList = {}; peekCheck = {}; // 開始聽寫：清掉逐列偷看狀態，進行中一律遮蔽
   $("checkWrap").classList.add("hidden");
   setPlayerUI(); renderList();
   if("speechSynthesis" in window) speechSynthesis.cancel();
@@ -672,29 +765,47 @@ async function runDictation(){
       if(rep === 1){ var ok1 = await sleep(900, token); if(!ok1) return; }
     }
     if(i < words.length-1){
-      $("statusText").textContent = "✏️ 寫答案 — 休息 5 秒，準備下一個";
+      // 每一輪休息開始時才讀取設定值：聽寫中修改秒數，從下一個單字的休息生效，不打斷目前這一輪
+      var thisRest = restSec;
+      $("statusText").textContent = "✏️ 寫答案 — 休息 " + thisRest + " 秒，準備下一個";
       $("wordSpot").innerHTML = "✏️ 寫下來…";
-      var ok = await countdown(5, token);
+      var ok = await countdown(thisRest, token);
       if(!ok) return;
     }
   }
   if(token !== runToken) return;
   finishDictation();
 }
+function renderCheckList(){
+  var cl = $("checkList"); cl.innerHTML = "";
+  words.forEach(function(x,i){
+    var hide = !answersShown && !peekCheck[i];
+    var d = document.createElement("div"); d.className = "checkitem";
+    var btns = "";
+    if(!answersShown) btns += '<button class="btn btn-line btn-sm" data-peek="'+i+'" style="min-height:38px">'+(peekCheck[i]?"🙈 遮回":"👁 看答案")+'</button>';
+    btns += '<button class="btn btn-line btn-sm" data-listen="'+i+'" style="min-height:38px">🔊 再聽一次</button>';
+    d.innerHTML = '<span class="n">'+(i+1)+'.</span><span class="w">'+(hide?"••••":escapeHtml(x.w))+'</span><span>'+(hide?"••••":escapeHtml(x.zh||""))+'</span><span style="margin-left:auto;display:flex;gap:8px;flex:none">'+btns+'</span>';
+    cl.appendChild(d);
+  });
+  cl.querySelectorAll("[data-listen]").forEach(function(b){
+    b.addEventListener("click", function(){ speakOnce(words[parseInt(b.getAttribute("data-listen"),10)].w); });
+  });
+  cl.querySelectorAll("[data-peek]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var i = parseInt(b.getAttribute("data-peek"),10);
+      peekCheck[i] = !peekCheck[i];
+      renderCheckList();
+    });
+  });
+}
 function finishDictation(){
   running = false; paused = false; currentIdx = -1;
   $("curNum").textContent = "✓";
-  $("statusText").textContent = "聽寫完成！往下對答案吧";
+  $("statusText").textContent = answersShown ? "聽寫完成！往下對答案吧" : "聽寫完成！答案目前遮蔽中 — 到練習清單上方把「答案顯示」切到開啟，或在答案表逐列按 👁 看";
   var last = words[words.length-1];
-  $("wordSpot").innerHTML = last ? escapeHtml(last.w) + '<span class="zh">最後一個字 · ' + escapeHtml(last.zh||"") + "</span>" : "完成！";
+  $("wordSpot").innerHTML = last ? (answersShown ? escapeHtml(last.w) + '<span class="zh">最後一個字 · ' + escapeHtml(last.zh||"") + "</span>" : "🎉 全部播完了！") : "完成！";
   setPlayerUI(); renderList();
-  var cl = $("checkList"); cl.innerHTML = "";
-  words.forEach(function(x,i){
-    var d = document.createElement("div"); d.className = "checkitem";
-    d.innerHTML = '<span class="n">'+(i+1)+'.</span><span class="w">'+escapeHtml(x.w)+'</span><span>'+escapeHtml(x.zh||"")+'</span><button class="btn btn-line btn-sm" style="margin-left:auto;min-height:38px">🔊 再聽一次</button>';
-    d.querySelector("button").addEventListener("click", function(){ speakOnce(x.w); });
-    cl.appendChild(d);
-  });
+  renderCheckList();
   $("checkWrap").classList.remove("hidden");
   $("checkWrap").scrollIntoView({behavior:"smooth", block:"start"});
 }
