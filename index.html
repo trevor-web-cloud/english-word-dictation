@@ -132,7 +132,7 @@ footer{margin-top:22px;color:var(--muted);font-size:13.5px;text-align:center}
   <!-- ===== Player (專注聽寫模式 A) ===== -->
   <section class="player" aria-label="聽寫播放器">
     <div class="p-progress"><span id="curNum">–</span><small> / </small><span id="totNum">0</span></div>
-    <div class="p-status" id="statusText">已備好 30 個單字，按「開始聽寫」就能開始</div>
+    <div class="p-status" id="statusText">尚未加入單字，請先匯入或隨機加入</div>
     <div class="ringwrap" id="ringWrap" aria-hidden="true">
       <svg class="ring" width="104" height="104" viewBox="0 0 104 104">
         <circle class="track" cx="52" cy="52" r="44" fill="none" stroke-width="9"></circle>
@@ -371,7 +371,7 @@ function renderList(){
     return;
   }
   if(!words.length){
-    area.innerHTML = '<div class="empty">清單還是空的。<br>在上方「匯入單字」貼上你的指定練習，或用「隨機加入」抽一組年級字庫。</div>';
+    area.innerHTML = '<div class="empty">尚未加入單字，請先匯入或隨機加入。<br>在上方「匯入單字」貼上你的指定練習，或用「隨機加入」抽一組年級字庫。</div>';
     return;
   }
   var html = '<table><thead><tr><th>#</th><th>單字</th><th>中文</th><th>來源</th><th></th></tr></thead><tbody>';
@@ -924,9 +924,7 @@ $("btnReplay").addEventListener("click", async function(){
 });
 $("btnStop").addEventListener("click", stopDictation);
 
-/* ================= 初始化：先放一組 2 年級示範，再隨機補滿 30 個，讓頁面開起來就能練 ================= */
-addWords(BANK[2].words.slice(0,10).map(function(p){ return {w:p[0], zh:p[1], src:"國小 2 年級"}; }));
-fillToRound();
+/* ================= 初始化：預設不帶入任何單字，清單從空白開始 ================= */
 renderGrades();
 renderList();
 setPlayerUI();
