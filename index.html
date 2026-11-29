@@ -585,7 +585,19 @@ function applyRestSec(n){
 wireSeg("restSeg","data-rest", function(v){ applyRestSec(parseInt(v,10)); });
 $("restCustom").addEventListener("change", function(){ applyRestSec(this.value); });
 $("voiceSelect").addEventListener("change", function(){ chosenVoiceURI = this.value; });
-$("btnPreview").addEventListener("click", function(){ speakOnce("apple"); });
+$("btnPreview").addEventListener("click", function(){
+  // 試聽是獨立的一次點擊：必須在這個手勢內同步 resume() 解開引擎狀態，
+  // 並重置失敗提示鎖，讓這次試聽若真的失敗能如實顯示原因，而不是靜默無聲。
+  if(!("speechSynthesis" in window)){
+    var m0 = $("voiceMsg"); m0.className = "msg warn";
+    m0.textContent = "⚠️ 此瀏覽器不支援語音朗讀，請改用 Chrome / Safari / Edge 試試。";
+    return;
+  }
+  try{ speechSynthesis.resume(); }catch(e){}
+  speakFailureShown = false;
+  var m = $("voiceMsg"); m.className = "msg"; m.textContent = "🔊 正在試聽：apple（若沒聽到聲音，請確認音量與 iPhone 側邊靜音開關）";
+  speakOnce("apple");
+});
 /* ===== 裝置語音檢測：實際呼叫 getVoices() 查詢，不假裝 ===== */
 function getVoicesAsync(){
   return new Promise(function(resolve){
@@ -694,15 +706,19 @@ function speakOnce(text){
         finish();
       };
       speechSynthesis.speak(u);
-      // 看門狗：部分裝置（尤其 iOS）會默默吞掉排隊的朗讀、永遠不觸發 onstart；
-      // 1.5 秒還沒開始出聲就取消重唸一次。
+      // 看門狗：部分裝置（尤其 iOS）會默默吞掉排隊的朗讀、永遠不觸發 onstart，才需要取消重唸。
+      // 但 iOS 首次朗讀（冷啟動，試聽按鈕通常就是進頁後第一次朗讀）光是啟動語音引擎
+      // 就常超過 1.5 秒，這段期間 utterance 是 pending（已排隊、還沒出聲）而非 speaking；
+      // 舊寫法只看 speaking，會把還在排隊的第一句誤判為被吞掉而 cancel() 砍掉，
+      // 且 cancel 後 120ms 內再 speak 常被 iOS 直接丟棄、重試又被 isRetry 鎖死 → 完全沒聲音。
+      // 改為：寬限 3 秒，且 speaking 或 pending 任一成立都視為還活著，不誤殺。
       setTimeout(function(){
         if(done || started || isRetry) return;
-        // 已在出聲只是 onstart 沒觸發（iOS 偶發）時不要誤殺這一句
-        try{ if(speechSynthesis.speaking){ started = true; return; } }catch(e){}
+        try{ if(speechSynthesis.speaking || speechSynthesis.pending){ started = true; return; } }catch(e){}
         try{ speechSynthesis.cancel(); }catch(e){}
-        setTimeout(function(){ if(!done) attempt(true); }, 120);
-      }, 1500);
+        // cancel 後留 300ms 讓 iOS 引擎完全重置，重唸才不會被丟棄
+        setTimeout(function(){ if(!done) attempt(true); }, 300);
+      }, 3000);
     }
     attempt(false);
     setTimeout(finish, 6000); // 保底，避免某些裝置不觸發 onend
@@ -915,6 +931,8 @@ renderGrades();
 renderList();
 setPlayerUI();
 refreshVoiceList();
+// 進頁先在背景把裝置語音清單載入完成，避免第一次按「試聽」時清單還是空的、挑不到語音
+if("speechSynthesis" in window){ getVoicesAsync().then(function(){ refreshVoiceList(); }); }
 </script>
 </body>
 </html>
